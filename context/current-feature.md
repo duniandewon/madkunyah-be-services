@@ -1,20 +1,25 @@
-# Current Feature
+# Current Feature: Client Integration Gaps
 
-<!-- Feature name and short description -->
+Fix four problems found while writing the client docs (`../madkunyah-docs`, README §10 gaps G-1, G-2, G-3, and auth.md §3.1).
 
 ## Status
 
 <!-- Not started | In Progress | Completed -->
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- **G-1 CORS request headers.** Allow `X-Acting-Staff-Id` (every acting POS route) and `If-None-Match` (menu / bundle revalidation); expose `ETag`. Today a browser or webview POS fails preflight on every order, shift and sold-out call.
+- **G-2 Credentialed CORS.** Send `Access-Control-Allow-Credentials: true` for explicitly allowed origins only (never with `*`, which browsers reject), so a browser shop or dashboard on another origin of the same site can refresh with its cookie. Cookie stays `SameSite=Strict` (NFR-SEC-6).
+- **G-3 Own access.** `GET /v1/staff/me/access` (any active staff): the caller's global roles and permissions and, per outlet where they hold a role, that outlet's roles and permissions. Effective permission at an outlet = global ∪ outlet; `catalog.manage`, `cost.view`, `outlet.manage` count only in `global`.
+- **Native refresh delivery.** `POST /v1/auth/otp/verify` takes optional `token_delivery: "cookie" | "body"` (default `cookie`). `body` returns `refresh_token` in the JSON body instead of the cookie, for native staff/customer apps that keep it in the OS keystore. The choice is stored on the session (`dlv`) and every refresh of that family follows it, so a cookie session can never be switched to body delivery by script on the page. POS sessions are always body. Sessions without the field are cookie sessions (no migration of Redis data).
 
 ## Notes
 
-<!-- Any extra notes -->
+- No database migration. Redis session hash gains field `dlv` (`1` = body).
+- Successor (grace-window) payload carries the delivery mode so a replayed refresh is delivered the same way.
+- Out of scope: `Idempotency-Key` (G-4), offline sync (G-5).
 
 ## History
 

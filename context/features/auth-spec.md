@@ -255,7 +255,7 @@ Request body: `{ identifier, purpose, code, device? }`.
 - **NFR-SEC-3** JWT signing keys rotate at least every 90 days without downtime (FR-TOK-10).
 - **NFR-SEC-4** Validate `alg` against an allow-list (`ES256` only). Reject `none` and any HMAC algorithm. Allow at most 60 seconds of clock leeway.
 - **NFR-SEC-5** Logs never contain OTP codes, refresh tokens, access tokens, PINs, or PIN hashes. Identifiers are masked in logs (`+62812****789`, `a***@domain.com`). Full identifiers live only in `auth_events`.
-- **NFR-SEC-6** Browser clients (online shop, dashboard) receive the refresh token in an `HttpOnly; Secure; SameSite=Strict` cookie scoped to `/v1/auth`, and never in JavaScript-readable storage. The POS stores it in the platform keystore.
+- **NFR-SEC-6** Browser clients (online shop, dashboard) receive the refresh token in an `HttpOnly; Secure; SameSite=Strict` cookie scoped to `/v1/auth`, and never in JavaScript-readable storage. The POS stores it in the platform keystore. Native staff and customer apps sign in with `token_delivery: "body"` on `/otp/verify` and also keep it in the platform keystore. The delivery mode is fixed on the session at sign-in, and every refresh follows it, so a cookie session can never be switched to body delivery.
 - **NFR-SEC-7** The POS encrypts the roster bundle and the offline queue at rest, with a key held in the platform keystore. The roster contains PIN hashes, and a 6-digit space is brute-forceable offline, so this encryption is the main protection for PINs (§9).
 - **NFR-SEC-8** Every OTP request takes the same server-side code path up to the async dispatch. The p95 latency difference between existing and non-existing identifiers is under 10 ms.
 

@@ -151,6 +151,7 @@ CRUD   /v1/products  /v1/categories  /v1/modifiers
 POST   /v1/outlets                       GET   /v1/outlets/{id}        PATCH /v1/outlets/{id}
 POST   /v1/outlets/{id}/deactivate       POST  /v1/outlets/{id}/activate
 GET    /v1/staff/me/outlets
+GET    /v1/staff/me/access               # own roles and permissions, global and per outlet
 CRUD   /v1/staff     /v1/devices
 GET    /v1/inventory/stock               POST /v1/inventory/movements
 GET    /v1/audit-logs                    GET /v1/auth-events

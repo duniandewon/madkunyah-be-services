@@ -30,6 +30,10 @@ type OTPVerify struct {
 	Identifier string
 	Purpose    Purpose
 	Code       string
+	// BodyDelivery asks for the refresh token in the response body, for a
+	// native client that keeps it in the OS keystore. Every refresh of the
+	// session then follows the same choice.
+	BodyDelivery bool
 }
 
 // RequestOTP issues a code if the identifier is eligible. Apart from format
@@ -173,7 +177,7 @@ func (s *Service) VerifyOTP(ctx context.Context, in OTPVerify, meta RequestMeta)
 	ev.Name = "otp.verified"
 	s.record(ctx, ev)
 	return s.startSession(ctx, &newSession{Audience: in.Purpose.audience(), SubjectID: verifiedID,
-		Identifier: id.Value, Meta: meta})
+		Identifier: id.Value, BodyDelivery: in.BodyDelivery, Meta: meta})
 }
 
 // allowVerify applies the per-IP limit on code submissions (FR-VER-5).

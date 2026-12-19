@@ -105,6 +105,7 @@ func Router(d Deps) http.Handler {
 			r.Use(authn(domain.AudienceStaff), mw.LoadStaffAccess(d.Access))
 			r.Get("/me", d.Auth.Me)
 			r.Get("/me/outlets", d.Outlets.Mine)
+			r.Get("/me/access", d.Staff.MyAccess)
 			r.Post("/me/pin", d.Staff.SetPIN)
 			r.Delete("/{staffID}/pin", d.Staff.ResetPIN)
 			r.Put("/{staffID}/global-roles/{role}", d.Staff.GrantGlobalRole)

@@ -115,3 +115,20 @@ func TestOutletRoutes(t *testing.T) {
 		}
 	}
 }
+
+func TestStaffAccessRoute(t *testing.T) {
+	found := false
+	router := Router(Deps{Config: &config.Config{}}).(chi.Routes)
+	err := chi.Walk(router, func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
+		if method == http.MethodGet && strings.TrimSuffix(route, "/") == "/v1/staff/me/access" {
+			found = true
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !found {
+		t.Error("GET /v1/staff/me/access is not mounted")
+	}
+}

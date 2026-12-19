@@ -28,6 +28,9 @@ type TokenPair struct {
 	AccessExpiresAt  time.Time       `json:"access_expires_at"`
 	RefreshToken     string          `json:"refresh_token"`
 	RefreshExpiresAt time.Time       `json:"refresh_expires_at"`
+	// BodyDelivery is the session's delivery choice, kept in the successor
+	// payload so a grace-window retry is delivered the same way.
+	BodyDelivery bool `json:"body_delivery,omitempty"`
 }
 
 // successor is kept for the grace window after a rotation so a client that
@@ -38,12 +41,13 @@ type successor struct {
 }
 
 type newSession struct {
-	Audience   domain.Audience
-	SubjectID  string
-	Identifier string
-	DeviceID   string
-	OutletID   string
-	Meta       RequestMeta
+	Audience     domain.Audience
+	SubjectID    string
+	Identifier   string
+	DeviceID     string
+	OutletID     string
+	BodyDelivery bool
+	Meta         RequestMeta
 }
 
 // startSession opens a new refresh-token family.
@@ -58,6 +62,7 @@ func (s *Service) startSession(ctx context.Context, ns *newSession) (*TokenPair,
 		FamilyID:        uuid.NewString(),
 		IssuedAt:        now,
 		FamilyStartedAt: now,
+		BodyDelivery:    ns.BodyDelivery,
 	}
 	ttl := s.cfg.RefreshTTL[ns.Audience]
 	pair, hash, err := s.mint(sess, now.Add(ttl))
@@ -87,6 +92,7 @@ func (s *Service) mint(sess *credis.Session, refreshExp time.Time) (*TokenPair, 
 		AccessExpiresAt:  accessExp,
 		RefreshToken:     refresh,
 		RefreshExpiresAt: refreshExp,
+		BodyDelivery:     sess.BodyDelivery,
 	}, hashToken(refresh), nil
 }
 

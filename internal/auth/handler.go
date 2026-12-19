@@ -41,6 +41,10 @@ type otpVerifyBody struct {
 	Identifier string `json:"identifier" validate:"required"`
 	Purpose    string `json:"purpose" validate:"required,oneof=customer_login staff_login"`
 	Code       string `json:"code" validate:"required,numeric,max=10"`
+	// TokenDelivery picks where the refresh token goes for the whole
+	// session: an HttpOnly cookie (browsers, the default) or the body
+	// (native apps with a keystore).
+	TokenDelivery string `json:"token_delivery" validate:"omitempty,oneof=cookie body"`
 }
 
 // refreshBody carries the token for non-browser clients. Browser clients
@@ -112,7 +116,8 @@ func (h *Handler) VerifyOTP(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, r, err)
 		return
 	}
-	in := OTPVerify{Identifier: body.Identifier, Purpose: Purpose(body.Purpose), Code: body.Code}
+	in := OTPVerify{Identifier: body.Identifier, Purpose: Purpose(body.Purpose), Code: body.Code,
+		BodyDelivery: body.TokenDelivery == "body"}
 	pair, err := h.svc.VerifyOTP(r.Context(), in, meta(r))
 	if err != nil {
 		httpx.Error(w, r, err)
@@ -250,9 +255,9 @@ func (h *Handler) writeOTPAccepted(w http.ResponseWriter) {
 	})
 }
 
-// writeTokens returns the access token in the body. Browser audiences get the
-// refresh token as a cookie only; the POS (keystore storage) gets it in the
-// body.
+// writeTokens returns the access token in the body. Browser sessions get the
+// refresh token as a cookie only; the POS and native sessions (keystore
+// storage) get it in the body.
 func (h *Handler) writeTokens(w http.ResponseWriter, pair *TokenPair) {
 	httpx.JSON(w, http.StatusOK, h.tokenBody(w, pair))
 }
@@ -265,7 +270,7 @@ func (h *Handler) tokenBody(w http.ResponseWriter, pair *TokenPair) tokenRespons
 		TokenType:   "Bearer",
 		ExpiresIn:   seconds(time.Until(pair.AccessExpiresAt)),
 	}
-	if name, ok := refreshCookieNames[pair.Audience]; ok {
+	if name, ok := refreshCookieNames[pair.Audience]; ok && !pair.BodyDelivery {
 		http.SetCookie(w, &http.Cookie{
 			Name:     name,
 			Value:    pair.RefreshToken,

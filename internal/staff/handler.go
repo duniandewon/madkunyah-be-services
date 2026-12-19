@@ -3,6 +3,8 @@ package staff
 import (
 	"context"
 	"net/http"
+	"slices"
+	"strings"
 
 	"github.com/duniandewon/madkunyah-be-service/internal/domain"
 	"github.com/duniandewon/madkunyah-be-service/internal/httpx"
@@ -200,4 +202,54 @@ func staffAndRole(w http.ResponseWriter, r *http.Request) (string, string, bool)
 		return "", "", false
 	}
 	return staffID, role, true
+}
+
+// AccessScope is the roles and permissions held in one scope.
+type AccessScope struct {
+	Roles       []string `json:"roles"`
+	Permissions []string `json:"permissions"`
+}
+
+// OutletAccess is the access held through roles at one outlet.
+type OutletAccess struct {
+	OutletID string `json:"outlet_id"`
+	AccessScope
+}
+
+// MyAccessView is the caller's own access, so a client can decide which
+// actions to show. Effective permissions at an outlet are global ∪ that
+// outlet's; globally checked permissions count only under global.
+type MyAccessView struct {
+	StaffID string         `json:"staff_id"`
+	Global  AccessScope    `json:"global"`
+	Outlets []OutletAccess `json:"outlets"`
+}
+
+// MyAccess returns the caller's resolved access (GET /v1/staff/me/access).
+func (h *Handler) MyAccess(w http.ResponseWriter, r *http.Request) {
+	httpx.JSON(w, http.StatusOK, myAccessView(middleware.AccessFrom(r.Context())))
+}
+
+// myAccessView lists only outlets where a role is held, sorted by ID, with
+// sorted roles and permissions and never-null slices.
+func myAccessView(a *domain.StaffAccess) MyAccessView {
+	v := MyAccessView{StaffID: a.StaffID, Global: scopeView(a.Global), Outlets: []OutletAccess{}}
+	for id, scope := range a.Outlets {
+		if len(scope.Roles) == 0 {
+			continue
+		}
+		v.Outlets = append(v.Outlets, OutletAccess{OutletID: id, AccessScope: scopeView(scope)})
+	}
+	slices.SortFunc(v.Outlets, func(x, y OutletAccess) int { return strings.Compare(x.OutletID, y.OutletID) })
+	return v
+}
+
+func scopeView(s domain.AccessScope) AccessScope {
+	return AccessScope{Roles: sortedCopy(s.Roles), Permissions: sortedCopy(s.Permissions)}
+}
+
+func sortedCopy(s []string) []string {
+	out := append([]string{}, s...)
+	slices.Sort(out)
+	return out
 }

@@ -22,6 +22,10 @@ type Session struct {
 	IssuedAt        time.Time
 	FamilyStartedAt time.Time
 	Rotated         bool
+	// BodyDelivery marks a session whose refresh tokens are returned in the
+	// response body rather than a cookie. It is fixed at sign-in; a record
+	// without the field is a cookie session.
+	BodyDelivery bool
 }
 
 func refreshKey(hash string) string    { return "refresh:" + hash }
@@ -35,7 +39,15 @@ func (s *Session) fields() []any {
 		"sub", s.SubjectID, "styp", s.SubjectType, "idn", s.Identifier,
 		"dev", s.DeviceID, "out", s.OutletID, "fam", s.FamilyID,
 		"iat", s.IssuedAt.Unix(), "fst", s.FamilyStartedAt.Unix(), "rot", "0",
+		"dlv", boolField(s.BodyDelivery),
 	}
+}
+
+func boolField(b bool) string {
+	if b {
+		return "1"
+	}
+	return "0"
 }
 
 // createSessionScript stores the token record, adds it to its family, and
@@ -81,6 +93,7 @@ func (c *Client) GetSession(ctx context.Context, hash string) (*Session, error) 
 		IssuedAt:        time.Unix(iat, 0),
 		FamilyStartedAt: time.Unix(fst, 0),
 		Rotated:         m["rot"] == "1",
+		BodyDelivery:    m["dlv"] == "1",
 	}, nil
 }
 
